@@ -22,32 +22,32 @@ docker-compose up --build
 
 Esto levantará dos servicios:
 - **db**: PostgreSQL 16 con la tabla `climate_readings` creada y 1000 registros de prueba cargados automáticamente.
-- **api**: La API de NestJS en el puerto 3000.
+- **api**: La API de NestJS, expuesta en el puerto **3001** de tu máquina (mapeado al puerto 3000 interno del contenedor).
 
-3. La API estará disponible en `http://localhost:3000`.
+3. La API estará disponible en `http://localhost:3001`.
 
 ## Endpoints
 
 ### 1. Obtener la medición más reciente
 
 ```bash
-GET http://localhost:3000/forecast/current
+GET http://localhost:3001/forecast/current
 ```
 
 ### 2. Obtener historial de los últimos N días
 
 ```bash
 # Últimos 7 días (valor por defecto)
-GET http://localhost:3000/forecast/history
+GET http://localhost:3001/forecast/history
 
 # Últimos 30 días
-GET http://localhost:3000/forecast/history?days=30
+GET http://localhost:3001/forecast/history?days=30
 ```
 
 ### 3. Obtener promedios agrupados por estación
 
 ```bash
-GET http://localhost:3000/forecast/averages
+GET http://localhost:3001/forecast/averages
 ```
 
 ## Variables de entorno
