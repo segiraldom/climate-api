@@ -21,8 +21,11 @@ export class ForecastController {
   // Devuelve el historial de los últimos N días
   @Get('history')
   async getHistory(@Query('days') days: string) {
-    // Convertimos el query param a número, si no viene usamos 7 por defecto
-    const daysNumber = days ? parseInt(days, 10) : 7;
+    // Convertimos el query param a número, si no viene o es inválido usamos 7 por defecto
+    let daysNumber = days ? parseInt(days, 10) : 7;
+    if (isNaN(daysNumber) || daysNumber <= 0) {
+      daysNumber = 7;
+    }
     return await this.forecastService.getHistory(daysNumber);
   }
 
