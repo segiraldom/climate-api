@@ -2,10 +2,10 @@
 // Este servicio contiene la lógica para consultar datos climáticos en PostgreSQL.
 // Usa Drizzle ORM para construir las consultas SQL de forma segura y simple.
 
-import { Injectable } from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { db } from '../db/drizzle.provider';
 import { climateReadings } from '../db/schema';
-import { desc, gte, avg, sum, sql } from 'drizzle-orm';
+import { desc, gte, avg, sum } from 'drizzle-orm';
 
 @Injectable()
 export class ForecastService {
@@ -14,8 +14,17 @@ export class ForecastService {
   async getCurrentReading() {
     try {
       // Buscamos el primer registro ordenado por fecha descendente
+      // Convertimos los campos numéricos con Number() para que no lleguen como texto
       const result = await db
-        .select()
+        .select({
+          id: climateReadings.id,
+          recordedAt: climateReadings.recordedAt,
+          stationName: climateReadings.stationName,
+          temperatureC: climateReadings.temperatureC,
+          humidityPercent: climateReadings.humidityPercent,
+          rainMm: climateReadings.rainMm,
+          waterFlowM3s: climateReadings.waterFlowM3s,
+        })
         .from(climateReadings)
         .orderBy(desc(climateReadings.recordedAt))
         .limit(1);
@@ -25,10 +34,12 @@ export class ForecastService {
         return { message: 'No hay registros climáticos aún' };
       }
 
-      return result[0];
+      return this.parseNumericFields(result[0]);
     } catch (error) {
       // Error simple: atrapamos cualquier problema de base de datos
-      throw new Error('Error al obtener el registro actual: ' + error.message);
+      throw new InternalServerErrorException(
+        'Error al obtener el registro actual: ' + error.message,
+      );
     }
   }
 
@@ -47,9 +58,12 @@ export class ForecastService {
         .where(gte(climateReadings.recordedAt, sinceDate))
         .orderBy(desc(climateReadings.recordedAt));
 
-      return result;
+      // Convertimos los campos numéricos de string a number en cada fila
+      return result.map((row) => this.parseNumericFields(row));
     } catch (error) {
-      throw new Error('Error al obtener el historial: ' + error.message);
+      throw new InternalServerErrorException(
+        'Error al obtener el historial: ' + error.message,
+      );
     }
   }
 
@@ -71,7 +85,21 @@ export class ForecastService {
 
       return result;
     } catch (error) {
-      throw new Error('Error al obtener los promedios: ' + error.message);
+      throw new InternalServerErrorException(
+        'Error al obtener los promedios: ' + error.message,
+      );
     }
+  }
+
+  // Función auxiliar simple: convierte los campos numeric (que Postgres/Drizzle
+  // devuelven como string) a number, para que la API sea consistente en todos los endpoints
+  private parseNumericFields(row: typeof climateReadings.$inferSelect) {
+    return {
+      ...row,
+      temperatureC: Number(row.temperatureC),
+      humidityPercent: Number(row.humidityPercent),
+      rainMm: Number(row.rainMm),
+      waterFlowM3s: Number(row.waterFlowM3s),
+    };
   }
 }
