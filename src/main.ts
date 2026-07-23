@@ -2,6 +2,7 @@
 // Punto de entrada de la aplicación NestJS.
 // Aquí se configura la app, los middleware y se arranca el servidor.
 
+import 'dotenv/config'; // Carga las variables del .env cuando se corre fuera de Docker
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import cookieParser from 'cookie-parser';
